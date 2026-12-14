@@ -1,0 +1,54 @@
+import torch
+from torch import nn
+from data import getBatch 
+
+@torch.no_grad() # just a memory comment <- python decorator
+def getLoss(model, keepData, criterion, blocksSize, batchSize, deviceType): 
+    model.eval() # okay turning off the dropout since we're checking the model not training
+
+    totalLoss = 0
+    for i in range(10): # flatten
+        x, y = getBatch(keepData, blocksSize, batchSize, deviceType)
+        logit = model(x)  # i need to overclock my brain with smarties
+        # criterion is loss function to calculate how wrong our model 
+        # predictions are compared to expected output ye hold on getting a mentos
+        loss = criterion(logit.reshape(-1, logit.size(-1)), y.reshape(-1))
+       
+        totalLoss += loss.item()
+
+    # okay turn the dropout back on for the training loop
+    model.train()
+    return totalLoss / 10
+
+def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, deviceType, maxSteps, startStep = 0):
+
+    criterion = nn.CrossEntropyLoss()
+    model.train()
+
+    for step in range(startStep, maxSteps):
+        x, y = getBatch(trainData,blocksSize,batchSize, deviceType) # get one batch of chunks and next token answers
+        logit = model(x)
+
+        # get loss
+
+        # logit.size(-1) gets the size of the last dimension 
+        # logit reshape flattens 3d to 2d list 
+        # y.reshape flattens 2d to 1d list of answer
+
+        # flatLogit and flatY
+        # CrossEntropyLoss expects 2d scores like you know already,
+        flatLogit = logit.reshape(batchSize * blocksSize, logit.size(-1)) # you wanna multiple batch by blocks to get flat logit
+        flatY = y.reshape(batchSize * blocksSize)
+        loss = criterion(flatLogit, flatY)
+        
+        optimizer.zero_grad() # wipe old 
+        loss.backward() # check gradients showing where to nudge to make lower loss
+        # prevents large gradients like really large gradient from making a huge change to 
+
+        nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0) 
+        optimizer.step() #update weights using gradients
+        if step % 250 == 0 or step == startStep + maxSteps - 1:
+            loss = getLoss(model,keepData,criterion,blocksSize,batchSize,deviceType)
+            print(f"step {step + 1}| loss: {round(loss.item(), 4)} | val loss: {round(loss, 4)}")
+
+    return startStep + maxSteps
