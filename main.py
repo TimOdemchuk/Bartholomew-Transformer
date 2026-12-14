@@ -14,7 +14,7 @@ print("Using device:",deviceType)
 
 # load_dataset -> return IterableDataset
 dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir="./data_cache") #chat, datasplit, cache
-selectedData =  dataset.select(range(30000)) # range because dataset is too huge # ["messages": ['content': "text", 'role': 'user/assistant']]
+selectedData =  dataset.select(range(10000)) # range because dataset is too huge # ["messages": ['content': "text", 'role': 'user/assistant']]
 
 
 # make dataset into chunks
