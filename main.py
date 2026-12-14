@@ -1,7 +1,7 @@
 # torch.tensor(<token ids>, dtype=torch.long <type>, device = "cuda" <string>
 
 import torch
-# from torch import nn
+from torch import nn
 # from torch.utils.data import DataLoader
 # from torchvision import datasets
 # from torchvision.transforms import v2
@@ -14,7 +14,7 @@ print("Using device:",deviceType)
 
 # load_dataset -> return IterableDataset
 dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir="./data_cache") #chat, datasplit, cache
-selectedData =  dataset.select(range(10000)) # ["messages": ['content': "text", 'role': 'user/assistant']]
+selectedData =  dataset.select(range(10000)) # range because dataset is too huge # ["messages": ['content': "text", 'role': 'user/assistant']]
 
 
 # make dataset into chunks
@@ -41,11 +41,11 @@ for index,value in enumerate(characters):
 
 # convert to tokens
 tokenIds = []
+
 for character in allText:
     tokenIds.append(characterToId[character]) # tokenIds[1] = "a"
 
 data = torch.tensor(tokenIds, dtype = torch.long, device = deviceType) # converts it into a tensor and sends to gpu (better because they are WAY faster than normal lists)
-print(data) #tensor([61, 87, 85,  ..., 70, 16,  1], device='cuda:0')
 
 # TRAINING
 split90Percent = int(0.9 * len(data)) # hold 10% to check if model learns than memorising
@@ -58,6 +58,68 @@ batchSize = 16 # number of windows trained togther?
 
 # make batches of windows
 
+def getBatch(splitData):
+    maxStat = max(1, len(splitData)-blocksSize) # get random position
+    start = torch.randint(0, maxStat, (batchSize,))  #creates 1D array like tensor of batch size and random whole numbers
 
+    rowsX = [] # input window (what model reads)
+    rowsY = [] # target window (shifted by right 1 character)
 
+    # make (input, target) pair for each random starting index
+    for startIndex in start:
+        start = startIndex.item() # convert a single tensor to normal int (tensor(42) -> 42)
+        end = start + blocksSize # stop index for slice
 
+        # input slice
+        chunkX = splitData[start:end] # slice chunk
+
+        # target slice
+        chunkY = splitData[start+1:end+1] #shifted right by 1 token so each position predicts the next token
+
+        # put chunks into their rows
+        rowsX.append(chunkX)
+        rowsY.append(chunkY)
+
+    # turn each list of batchsize 1d tensors into single 2d tensor 
+    # .to() makes them in the device type (gpu,cpu)
+    x = torch.stack(rowsX, dim=0).to(deviceType)
+    y = torch.stack(rowsY, dim=0).to(deviceType)
+
+    return x, y
+        
+x,y = getBatch(trainData)
+
+print(x,y)
+
+class bigramModel(nn.Module):
+    def __init__(self, vocabSize): # nn.Embedding(vocabSize, vocabSize) - embedding look up of vocab size (145 rows and 145 columns filled with random numbers)
+        super().__init__() # run itself
+
+        self.tokenEmbeddingTable = nn.Embedding(vocabSize,vocabSize)
+    def forward(self, index): # batchSize, blockSize -> logits get shape (batchSize, blocksSize, vocabSize)
+        logit = self.tokenEmbeddingTable(index)
+        return logit
+
+model = bigramModel(vocabSize).to(deviceType) # send off to device
+testLogit = model(x)
+
+print("shape:",testLogit.shape) #shape: torch.Size([16, 64, 819])
+
+# loss function and optimizer
+criterion = nn.CrossEntropyLoss() # loss
+optimizer = torch.optim.AdamW(model.parameters(),lr=1e-2)
+
+print(criterion,optimizer)
+
+#TRAINING LOOP
+maxSteps = 500
+
+for step in range(maxSteps):
+    x, y = getBatch(trainData) # get the data
+
+    # forward pass and predict next character scores
+    logit = model(x) # predict next character score
+    print(logit)
+
+    # make 16 like studnet quiz so each student answers 64 fill in blank questions in a row and each question has set amout of possible letter/character choices
+    # unroll logit into big list of questions and grade
