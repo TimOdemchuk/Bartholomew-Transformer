@@ -14,7 +14,7 @@ print("Using device:",deviceType)
 
 # load_dataset -> return IterableDataset
 dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir="./data_cache") #chat, datasplit, cache
-selectedData =  dataset.select(range(10000)) # range because dataset is too huge # ["messages": ['content': "text", 'role': 'user/assistant']]
+selectedData =  dataset.select(range(30000)) # range because dataset is too huge # ["messages": ['content': "text", 'role': 'user/assistant']]
 
 
 # make dataset into chunks
@@ -96,30 +96,76 @@ class bigramModel(nn.Module):
         super().__init__() # run itself
 
         self.tokenEmbeddingTable = nn.Embedding(vocabSize,vocabSize)
-    def forward(self, index): # batchSize, blockSize -> logits get shape (batchSize, blocksSize, vocabSize)
-        logit = self.tokenEmbeddingTable(index)
-        return logit
+    def forward(self, index): # get next character score
+        return self.tokenEmbeddingTable(index)
+
+    def generate(self, index, newTokens):
+        for i in range(newTokens):
+            logit = self(index[:,-blocksSize:]) # keep most of last blockssize token
+            lastLogit = logit[:,-1,:] # take score of only very last character
+            prob = torch.softmax(lastLogit, dim=1) # turn score into probability 0-1
+            nextToken = torch.multinomial(prob,num_samples=1) #randomly pick 1 next token id weighted by prob
+            index = torch.cat((index,nextToken),dim=1) #glue new token id to right end of index
+        return index
+
 
 model = bigramModel(vocabSize).to(deviceType) # send off to device
-testLogit = model(x)
-
-print("shape:",testLogit.shape) #shape: torch.Size([16, 64, 819])
 
 # loss function and optimizer
-criterion = nn.CrossEntropyLoss() # loss
-optimizer = torch.optim.AdamW(model.parameters(),lr=1e-2)
+criterion = nn.CrossEntropyLoss() # loss (how wrong predicted scores are vs true next ids)
+optimizer = torch.optim.AdamW(model.parameters(),lr=1e-2) # updates table weights using gradients
 
 print(criterion,optimizer)
 
 #TRAINING LOOP
-maxSteps = 500
+maxSteps = 1000
 
 for step in range(maxSteps):
     x, y = getBatch(trainData) # get the data
 
     # forward pass and predict next character scores
     logit = model(x) # predict next character score
-    print(logit)
 
-    # make 16 like studnet quiz so each student answers 64 fill in blank questions in a row and each question has set amout of possible letter/character choices
-    # unroll logit into big list of questions and grade
+    # .view( reshapes a TENSOR into new dimension without changing or copying the numbers)
+    # CrossEntropyLoss expects 2d score and 1d targets so we flatten 
+    flatLogit = logit.view(batchSize * blocksSize, vocabSize)
+    flatY = y.view(batchSize * blocksSize) 
+
+    loss = criterion(flatLogit, flatY) # compute single error number for batch
+
+    optimizer.zero_grad() # wipe old gradient notes from old step
+    loss.backward() # trace back from loss to see how each weight should change
+    optimizer.step() # update the real numbers in self.tokenEmbeddingTable with gradient
+
+    if step % 100 == 0: # quick loss chekc at every 100 times
+        print("step:",step,"loss:",loss.item())
+
+# CHAT
+model.eval() # make model into evalution mode
+
+while True:
+    messageUser = input("\nyou:")
+    if messageUser.strip().lower() == "q":
+        break
+
+    prompt = "[user]: "+ messageUser+ "\n[ai]: "
+    promptId = []
+
+    for character in prompt:
+        if character in characterToId:
+            promptId.append(characterToId[character])
+
+    promptTensor = torch.tensor([promptId],dtype=torch.long,device=deviceType) # put id into 2d tensor (1 row) into device
+
+    with torch.no_grad(): # make new token ids without tracking training gradients
+        generatedTensor = model.generate(promptTensor, newTokens=120)
+
+    # grab the onlyy first row and turn it into normal array
+    outId = generatedTensor[0].tolist()
+
+    reply = ""
+    for index in range(len(promptId),len(outId)):
+        tokenId = outId[index]
+        reply = reply + idToCharacter[tokenId]
+    reply = reply.split("\n---")[0]
+    print("ai:",reply.strip())
