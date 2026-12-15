@@ -1,6 +1,6 @@
 from tokenizers import Tokenizer
 from tokenizers.models import BPE
-from tokenizers.trainsers import BpeTrainer
+from tokenizers.trainers import BpeTrainer
 from tokenizers.pre_tokenizers import ByteLevel
 from tokenizers.decoders import ByteLevel as BLDecoder
 
