@@ -66,9 +66,9 @@ class languageModel(nn.Module):
     def __init__(self, vocabSize, blocksSize):
         super().__init__() # time for this harder lol
         self.blocksSize = blocksSize
-        embeddingSize = 384 # give each token 384 numbers the model can adjust instead of just its id
-        headCount = 6 # look for 4 diff types of relationships between each token at the same time
-        layerCount = 6 # this is how many times we pass the tokens through attention and feedfoward
+        embeddingSize = 512 # give each token 384 numbers the model can adjust instead of just its id
+        headCount = 8 # look for 4 diff types of relationships between each token at the same time
+        layerCount = 8 # this is how many times we pass the tokens through attention and feedfoward
 
         
         self.tokenEmbeddingTable = nn.Embedding(vocabSize, embeddingSize)

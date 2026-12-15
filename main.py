@@ -12,7 +12,7 @@ def main():
 
     blockSize = 256 # how many tokens ai can look at one flashcard
     batchSize = 64 # how many flashcards can ai study at same time
-    maxSteps = 10000 # how many study steps to run
+    maxSteps = 150000  # how many study steps to run
 
     # load dataset train tokenizer and split train data 
     tokenizer, trainData, dataKeep = prepareData(10000, 0.9, "data_cache") 
@@ -32,13 +32,12 @@ def main():
 
     modelPath = "data_cache/model.pt"
 
-    # so we dont just rewrite everything
     if os.path.exists(modelPath):
         model.load_state_dict(torch.load(modelPath, map_location=deviceType, weights_only=True))
-    else:
-        # Otherwise, train it and save the brain for next time
-        trainModel(model, optimizer, trainData, dataKeep, blockSize, batchSize, deviceType, maxSteps)
-        torch.save(model.state_dict(), modelPath)
+
+    # Resume training from step 40000 up to maxSteps (150000)
+    trainModel(model, optimizer, trainData, dataKeep, blockSize, batchSize, deviceType, maxSteps, startStep=40000)
+    torch.save(model.state_dict(), modelPath)
 
     chat(model, tokenizer, deviceType)
 

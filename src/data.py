@@ -25,7 +25,7 @@ def encodeData(tokenizer, textChunks):
 def formatMessage(role, content):
     return f"[{role}]: {content}[end]\n" # -> [user] | [ai/assistant] 
 
-def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this no need to pass yet not here not right timing
+def prepareData(numberRows, trainingRatio, cacheDir):
     from tokenizers import Tokenizer # this is hugging faces tokenizers
     from src.tokenizer import trainTokenizer # this will be our tokenizer class
 
@@ -38,8 +38,8 @@ def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this n
         tokenizer = Tokenizer.from_str(savedData["tokenizer"])
         return tokenizer, savedData["trainData"], savedData["keepData"]
 
-    dataset = load_dataset("HuggingFaceTB/smoltalk", "all", split="train", cache_dir=cacheDir)
-    selectedData = dataset.take(30000)
+    dataset = load_dataset("HuggingFaceTB/smoltalk", "all", split="train", cache_dir=cacheDir) # load dataset
+    selectedData = dataset.take(150000)
 
     textChunks = []
 

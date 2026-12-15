@@ -24,7 +24,12 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
 
     criterion = nn.CrossEntropyLoss()
     model.train()
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=maxSteps)
 
+    print(("-"*30))
+    print("TRAINING STARTING")
+    print(("-"*30))
+    
     for step in range(startStep, maxSteps):
         x, y = getBatch(trainData,blocksSize,batchSize, deviceType) # get one batch of chunks and next token answers
         logit = model(x)
@@ -48,6 +53,8 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0) 
         optimizer.step() #update weights using gradients
 
+        if step > 0 and step % 2500 == 0: # Saving every 2500 steps (incase pc shuts down)
+            torch.save(model.state_dict(), "data_cache/model.pt")
         if step % 50 == 0 or step == startStep + maxSteps - 1:
             valLoss = getLoss(model, keepData, criterion, blocksSize, batchSize, deviceType)
             print(f"Step {step + 1} | Loss: {round(loss.item(), 4)} | Val Loss: {round(valLoss, 4)}")
