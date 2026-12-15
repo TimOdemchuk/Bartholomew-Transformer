@@ -9,6 +9,7 @@ prepareData -> this should load, format, tokenize, split and save the dataset
 
 """
 import torch
+import os
 from datasets import load_dataset
 
 def encodeData(tokenizer, textChunks):
@@ -26,9 +27,9 @@ def formatMessage(role, content):
 
 def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this no need to pass yet not here not right timing
     from tokenizers import Tokenizer # this is hugging faces tokenizers
-    from tokenizer import trainTokenizer # this will be our tokenizer class
+    from src.tokenizer import trainTokenizer # this will be our tokenizer class
 
-    dataPath = os.path.join(cacheDir) 
+    dataPath = os.path.join(cacheDir,"data.pt") 
 
     # we're reusing the tokenizing and token ids so we dont have to process the dataset every run
     if os.path.exists(dataPath):
@@ -37,9 +38,9 @@ def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this n
         tokenizer = Tokenizer.from_str(savedData["tokenizer"])
         return tokenizer, savedData["trainData"], savedData["keepData"]
 
-    dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir=cacheDir) # lol we can quantize
+    dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir=cacheDir) 
     # keep this ^ 
-    selectedData = dataset.take(10000)
+    selectedData = dataset.take(80000)
 
     textChunks = []
 
@@ -48,6 +49,9 @@ def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this n
 
         for msg in row["messages"]: # ty almost forgot
             role = msg["role"]
+            if role == "assistant":
+                role = "bartholomew"
+
             content = msg["content"]
             conversation += formatMessage(role, content)
 

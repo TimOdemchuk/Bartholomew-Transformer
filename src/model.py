@@ -4,7 +4,7 @@ from torch import nn
 class transformerBlock(nn.Module):
     """
     this lets each token look at the tokens before it and figure out which ones
-    are important to what its trying to predict. we use uh attention to gather info <-- ohhh boyyyy
+    are important to what its trying to predict. we use uh attention to gather info
     from previous tokens and use a feedforward nn to process the info further
 
     we also add the original values back after attention and feedforward so the model
@@ -66,9 +66,9 @@ class languageModel(nn.Module):
     def __init__(self, vocabSize, blocksSize):
         super().__init__() # time for this harder lol
         self.blocksSize = blocksSize
-        embeddingSize = 128 # give each token 128 numbers the model can adjust instead of just its id
-        headCount = 4 # look for 4 diff types of relationships between each token at the same time
-        layerCount = 3 # this is how many times we pass the tokens through attention and feedfoward
+        embeddingSize = 384 # give each token 384 numbers the model can adjust instead of just its id
+        headCount = 6 # look for 4 diff types of relationships between each token at the same time
+        layerCount = 6 # this is how many times we pass the tokens through attention and feedfoward
 
         
         self.tokenEmbeddingTable = nn.Embedding(vocabSize, embeddingSize)
@@ -76,9 +76,56 @@ class languageModel(nn.Module):
         # tokens need to know where they are in the window since changing the order
         self.positions = nn.Embedding(blocksSize, embeddingSize) # would this be lookup table then
 
-    def forward(self, index):
-        pass
+        blockList = []
 
+        for index in range(layerCount): # create 3 transformer blocks one by one and add them to list
+            block = transformerBlock(embeddingSize,headCount)
+            blockList.append(block)
+
+        self.blocks = nn.ModuleList(blockList) # wrap list so pytorch knows how to train
+        self.finalNorm = nn.LayerNorm(embeddingSize) # clean up so number stay balanced
+        self.head = nn.Linear(embeddingSize, vocabSize) # turns 128 numbers to 4096 word scores (logits)
+
+
+    def forward(self, index): # (takes input tokens and makes a guess for what comes after each one)
+        # index is a 2d grid of token ids (flash cards in how many tokens each)
+        batchSize, len = index.shape
+
+        tokenVectors = self.tokenEmbeddingTable(index) # look up meaning vector for each token
+        numberPos = torch.arange(len,device=index.device) # make position numbers and look up each token position vector
+        posVectors = self.positions(numberPos) 
+
+        x = tokenVectors + posVectors # combine meaning + position so word order matters
+
+        gridOnes = torch.ones(len,len,device=index.device) # make it so words cant look ahead for future words
+        mask = torch.triu(gridOnes * float("-inf"),diagonal=1)
+
+        for block in self.blocks: # go through all vectors all 3 transformer blocks by 1
+            x = block(x,mask)
+
+        x = self.finalNorm(x)
+        logits = self.head(x)
+
+        return logits
+    
     @torch.no_grad()
     def generate(self, index, newTokens, stopIds=(), temperature=0.8):
-        pass
+        self.eval() # put model into test mode
+
+        for i in range(newTokens):
+            cropped = index[:,-self.blocksSize:] # keep only last blocksize tokens so it doesnt overflow our position table
+            allLogit = self(cropped) # run forward to get predictions for all tokens in cropped
+
+            lastLogit = allLogit[:,-1,:]/temperature # grab only last tokens scores and adjust creativity and tempature
+
+            probs = torch.softmax(lastLogit,dim=1) # turns raw score into percentages
+
+            nextToken = torch.multinomial(probs,num_samples=1) # spin weighted wheel and pick 1 token id based off percentages we got
+
+            index = torch.cat((index,nextToken),dim=1) # glue new token id to end of index
+
+            if nextToken.item() in stopIds:
+                break
+
+        self.train() # switch the model back to study mode
+        return index 

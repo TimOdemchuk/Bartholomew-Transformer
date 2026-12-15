@@ -1,6 +1,6 @@
 import torch
 from torch import nn
-from data import getBatch 
+from src.data import getBatch 
 
 @torch.no_grad() # just a memory comment <- python decorator
 def getLoss(model, keepData, criterion, blocksSize, batchSize, deviceType): 
@@ -47,8 +47,9 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
 
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0) 
         optimizer.step() #update weights using gradients
-        if step % 250 == 0 or step == startStep + maxSteps - 1:
-            loss = getLoss(model,keepData,criterion,blocksSize,batchSize,deviceType)
-            print(f"step {step + 1}| loss: {round(loss.item(), 4)} | val loss: {round(loss, 4)}")
+
+        if step % 50 == 0 or step == startStep + maxSteps - 1:
+            valLoss = getLoss(model, keepData, criterion, blocksSize, batchSize, deviceType)
+            print(f"Step {step + 1} | Loss: {round(loss.item(), 4)} | Val Loss: {round(valLoss, 4)}")
 
     return startStep + maxSteps
