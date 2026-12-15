@@ -38,28 +38,28 @@ def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this n
         tokenizer = Tokenizer.from_str(savedData["tokenizer"])
         return tokenizer, savedData["trainData"], savedData["keepData"]
 
-    dataset = load_dataset("HuggingFaceH4/ultrachat_200k", split="train_sft", cache_dir=cacheDir) 
-    # keep this ^ 
-    selectedData = dataset.take(80000)
+    dataset = load_dataset("DeepPavlov/daily_dialog", split="train", cache_dir=cacheDir)
+    selectedData = dataset.take(10000)
 
     textChunks = []
 
-    for row in selectedData: # ["messages": ['content': "text", 'role': 'user/assistant']] the format (yes i did ts before)
+    for row in selectedData:
         conversation = ""
+        # row["dialog"] is a list of sentences taking turns: 0=user, 1=bot, 2=user, 3=bot
+        turns = row["dialog"]
 
-        for msg in row["messages"]: # ty almost forgot
-            role = msg["role"]
-            if role == "assistant":
+        for i in range(len(turns)):
+            # Even numbers (0, 2, 4...) are the user odd numbers (1, 3, 5) are the bot (for this dataset)
+            if i % 2 == 0:
+                role = "user"
+            else:
                 role = "bartholomew"
 
-            content = msg["content"]
+            content = turns[i].strip()
             conversation += formatMessage(role, content)
 
-        # keep msges of each conversation together
-        textChunks.append(conversation) 
+        textChunks.append(conversation)
         
-    # um we need to split before we tokenize, so the tokenizer and model dont learn from the data
-    # we're gonna use to check how well the model learns
     split90 = int(0.9 * len(textChunks))
     trainChunks = textChunks[:split90]
     keepChunks = textChunks[split90:]

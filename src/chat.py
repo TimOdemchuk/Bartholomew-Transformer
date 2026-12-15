@@ -4,6 +4,10 @@ from src.data import formatMessage
 def chat(model, tokenizer, deviceType):
     endId = tokenizer.token_to_id("[end]") # find the token id for [end] so then we can check when does bot finish
 
+    print(("-"*30))
+    print("TRAINING FINISHED")
+    print(("-"*30))
+    
     while True:
         userInput = input("You: ")
 

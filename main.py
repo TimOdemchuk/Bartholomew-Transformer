@@ -20,10 +20,27 @@ def main():
 
     model = languageModel(vocabSize, blockSize).to(deviceType) # build ai brain to move it to device
 
+    totalParams = 0
+
+    for param in model.parameters():
+        totalParams += param.numel()
+
+    print("Total parameters model:", totalParams) #check how much parameters it has
+
     # create optimizer that starts moving brains weights during training (adamw)
     optimizer = torch.optim.AdamW(model.parameters(),lr=3e-4)
 
-    trainModel(model, optimizer, trainData, dataKeep, blockSize, batchSize, deviceType, maxSteps)
+    modelPath = "data_cache/model.pt"
+
+    # so we dont just rewrite everything
+    if os.path.exists(modelPath):
+        model.load_state_dict(torch.load(modelPath, map_location=deviceType, weights_only=True))
+    else:
+        # Otherwise, train it and save the brain for next time
+        trainModel(model, optimizer, trainData, dataKeep, blockSize, batchSize, deviceType, maxSteps)
+        torch.save(model.state_dict(), modelPath)
+
+    chat(model, tokenizer, deviceType)
 
     chat(model, tokenizer, deviceType)
 if __name__ == "__main__":
