@@ -42,6 +42,5 @@ def main():
 
     chat(model, tokenizer, deviceType)
 
-    chat(model, tokenizer, deviceType)
 if __name__ == "__main__":
     main()

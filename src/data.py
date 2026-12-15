@@ -38,24 +38,20 @@ def prepareData(numberRows, trainingRatio, cacheDir): # 30000, 0.9, # for this n
         tokenizer = Tokenizer.from_str(savedData["tokenizer"])
         return tokenizer, savedData["trainData"], savedData["keepData"]
 
-    dataset = load_dataset("DeepPavlov/daily_dialog", split="train", cache_dir=cacheDir)
-    selectedData = dataset.take(10000)
+    dataset = load_dataset("HuggingFaceTB/smoltalk", "all", split="train", cache_dir=cacheDir)
+    selectedData = dataset.take(30000)
 
     textChunks = []
 
     for row in selectedData:
         conversation = ""
-        # row["dialog"] is a list of sentences taking turns: 0=user, 1=bot, 2=user, 3=bot
-        turns = row["dialog"]
 
-        for i in range(len(turns)):
-            # Even numbers (0, 2, 4...) are the user odd numbers (1, 3, 5) are the bot (for this dataset)
-            if i % 2 == 0:
-                role = "user"
-            else:
+        for msg in row["messages"]:
+            role = msg["role"]
+            if role == "assistant":
                 role = "bartholomew"
 
-            content = turns[i].strip()
+            content = msg["content"]
             conversation += formatMessage(role, content)
 
         textChunks.append(conversation)
