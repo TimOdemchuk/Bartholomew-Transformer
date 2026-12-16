@@ -14,7 +14,7 @@ def trainTokenizer(textChunks):
     # instead of giving each char an id, BPE combines chars that
     # appear together the most, so common stuff, certain letters
     # put together can represent a word or part of a word, so common letters mixed together
-    trainer = BpeTrainer(vocab_size=8192, min_frequency=2, special_tokens=["[user]", "[bartholomew]", "[end]"], initial_alphabet=ByteLevel.alphabet())
+    trainer = BpeTrainer(vocab_size=16384, min_frequency=2, special_tokens=["[user]", "[bartholomew]", "[end]"], initial_alphabet=ByteLevel.alphabet())
 
     tokenizer.train_from_iterator(textChunks, trainer=trainer) 
 

@@ -38,8 +38,8 @@ def prepareData(numberRows, trainingRatio, cacheDir):
         tokenizer = Tokenizer.from_str(savedData["tokenizer"])
         return tokenizer, savedData["trainData"], savedData["keepData"]
 
-    dataset = load_dataset("HuggingFaceTB/smoltalk", "everyday-conversations", split="train", cache_dir=cacheDir)
-    selectedData = dataset.take(10000)
+    dataset = load_dataset("HuggingFaceTB/smoltalk", "all", split="train", cache_dir=cacheDir)
+    selectedData = dataset.take(300000)
 
     textChunks = []
 

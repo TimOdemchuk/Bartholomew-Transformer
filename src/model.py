@@ -66,9 +66,9 @@ class languageModel(nn.Module):
     def __init__(self, vocabSize, blocksSize):
         super().__init__()
         self.blocksSize = blocksSize
-        embeddingSize = 512 # give each token 384 numbers the model can adjust instead of just its id
-        headCount = 8 # look for 4 diff types of relationships between each token at the same time
-        layerCount = 8 # this is how many times we pass the tokens through attention and feedfoward
+        embeddingSize = 768 # give each token numbers the model can adjust instead of just its id
+        headCount = 12 # look for diff types of relationships between each token at the same time
+        layerCount = 12 # this is how many times we pass the tokens through attention and feedfoward
 
         
         self.tokenEmbeddingTable = nn.Embedding(vocabSize, embeddingSize)
@@ -109,15 +109,17 @@ class languageModel(nn.Module):
         return logits
     
     @torch.no_grad()
-    def generate(self, index, newTokens, stopIds=(), temperature=0.8):
+    def generate(self, index, newTokens, stopIds=(), temperature=0.8,topK =40):
         self.eval() # put model into test mode
 
         for i in range(newTokens):
             cropped = index[:,-self.blocksSize:] # keep only last blocksize tokens so it doesnt overflow our position table
             allLogit = self(cropped) # run forward to get predictions for all tokens in cropped
-
             lastLogit = allLogit[:,-1,:]/temperature # grab only last tokens scores and adjust creativity and tempature
 
+            topValues, _ = torch.topk(lastLogit, topK) # find topk highest scores and ignore token id
+            minAllowedValues = topValues[:, -1:] # get best score
+            lastLogit = torch.where(lastLogit < minAllowedValues, float("-inf"),lastLogit) # if score small than minallowedvalues then make it 0% chance or keep
             probs = torch.softmax(lastLogit,dim=1) # turns raw score into percentages
 
             nextToken = torch.multinomial(probs,num_samples=1) # spin weighted wheel and pick 1 token id based off percentages we got

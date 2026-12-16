@@ -32,7 +32,6 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
     
     for step in range(startStep, maxSteps):
         x, y = getBatch(trainData,blocksSize,batchSize, deviceType) # get one batch of chunks and next token answers
-        logit = model(x)
 
         # get loss
 
@@ -42,9 +41,11 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
 
         # flatLogit and flatY
         # CrossEntropyLoss expects 2d scores like you know already,
-        flatLogit = logit.reshape(batchSize * blocksSize, logit.size(-1)) # you wanna multiple batch by blocks to get flat logit
-        flatY = y.reshape(batchSize * blocksSize)
-        loss = criterion(flatLogit, flatY)
+        with torch.amp.autocast(deviceType, dtype=torch.bfloat16): # use smaller numbers
+            logit = model(x)
+            flatLogit = logit.reshape(batchSize * blocksSize, logit.size(-1))
+            flatY = y.reshape(batchSize * blocksSize)
+            loss = criterion(flatLogit, flatY)
         
         optimizer.zero_grad() # wipe old 
         loss.backward() # check gradients showing where to nudge to make lower loss
@@ -52,6 +53,7 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
 
         nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0) 
         optimizer.step() #update weights using gradients
+        scheduler.step()
 
         if step > 0 and step % 2500 == 0: # Saving every 2500 steps (incase pc shuts down)
             torch.save(model.state_dict(), "data_cache/model.pt")
