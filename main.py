@@ -12,7 +12,7 @@ def main():
 
     blockSize = 512 # how many tokens ai can look at one flashcard
     batchSize = 32 # how many flashcards can ai study at same time
-    maxSteps = 150000  # how many study steps to run
+    maxSteps = 80000  # how many study steps to run
 
     # load dataset train tokenizer and split train data 
     tokenizer, trainData, dataKeep = prepareData(10000, 0.9, "data_cache") 
@@ -28,7 +28,7 @@ def main():
     print("Total parameters model:", totalParams) #check how much parameters it has
 
     # create optimizer that starts moving brains weights during training (adamw)
-    optimizer = torch.optim.AdamW(model.parameters(),lr=3e-4)
+    optimizer = torch.optim.AdamW(model.parameters(),lr=1.5e-4)
 
     modelPath = "data_cache/model.pt"
 

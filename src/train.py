@@ -29,7 +29,9 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
     print(("-"*30))
     print("TRAINING STARTING")
     print(("-"*30))
-    
+
+    bestValLoss = float("inf")
+
     for step in range(startStep, maxSteps):
         x, y = getBatch(trainData,blocksSize,batchSize, deviceType) # get one batch of chunks and next token answers
 
@@ -55,10 +57,12 @@ def trainModel(model, optimizer, trainData, keepData, blocksSize, batchSize, dev
         optimizer.step() #update weights using gradients
         scheduler.step()
 
-        if step > 0 and step % 2500 == 0: # Saving every 2500 steps (incase pc shuts down)
-            torch.save(model.state_dict(), "data_cache/model.pt")
-        if step % 50 == 0 or step == startStep + maxSteps - 1:
+        if step % 50 == 0 or step == startStep + maxSteps - 1: 
             valLoss = getLoss(model, keepData, criterion, blocksSize, batchSize, deviceType)
             print(f"Step {step + 1} | Loss: {round(loss.item(), 4)} | Val Loss: {round(valLoss, 4)}")
+
+            if valLoss < bestValLoss: # only save when it is smarter than before
+                bestValLoss = valLoss
+                torch.save(model.state_dict(), "data_cache/model.pt")
 
     return startStep + maxSteps

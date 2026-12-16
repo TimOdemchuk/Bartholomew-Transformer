@@ -23,7 +23,7 @@ def chat(model, tokenizer, deviceType):
 
         x = torch.tensor([inputIds],dtype=torch.long, device=deviceType) # wrap list in [...] (to make 2d grid 1 row and put on device)
 
-        output = model.generate(x, newTokens=100, stopIds=(endId,), temperature=0.5)#ask model to generate 100 tokens and stop when it hits the end string
+        output = model.generate(x, newTokens=100, stopIds=(endId,), temperature=0.55)#ask model to generate 100 tokens and stop when it hits the end string
 
         botTokensHas = output[0][len(inputIds):] # slice off normal prompt so only keep bot tokens
 
