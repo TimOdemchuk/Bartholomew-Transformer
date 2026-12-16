@@ -57,15 +57,6 @@ def main():
         customChats = [ # just like a custom data set I can add onto while training
             formatMessage("user", "Hello") + formatMessage("bartholomew", "Hello! How are you doing today?"),
         ]
-
-                # Generate basic math examples from 0 to 10
-        for a in range(11):
-            for b in range(11):
-                customChats.append(formatMessage("user", f"what is {a}+{b}") + formatMessage("bartholomew", f"{a} + {b} is {a + b}!"))
-                customChats.append(formatMessage("user", f"What is {a} + {b}?") + formatMessage("bartholomew", f"{a} + {b} is {a + b}!"))
-                if a >= b:
-                    customChats.append(formatMessage("user", f"what is {a}-{b}") + formatMessage("bartholomew", f"{a} - {b} is {a - b}!"))
-
         customData = encodeData(tokenizer, customChats * 20)
 
         trainModel(model, optimizer, customData, customData, blockSize, batchSize, deviceType, maxSteps=80, startStep=0)
