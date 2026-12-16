@@ -7,4 +7,4 @@ pip install -r requirements.txt
 python main.py
 ```
 ---
-<sub>Thanks to [Jeremiah-Jahnke](https://github.com/Jeremiah-Jahnke) for helping me get started with this project</sub>
+<sub>Thanks to [Jeremiah-Jahnke](https://github.com/Jeremiah-Jahnke) for explaining some concepts along the way!</sub>
