@@ -16,6 +16,6 @@ def trainTokenizer(textChunks):
     # put together can represent a word or part of a word, so common letters mixed together
     trainer = BpeTrainer(vocab_size=8192, min_frequency=2, special_tokens=["[user]", "[bartholomew]", "[end]"], initial_alphabet=ByteLevel.alphabet())
 
-    tokenizer.train_from_iterator(textChunks, trainer=trainer) # i need to read more about ts
+    tokenizer.train_from_iterator(textChunks, trainer=trainer) 
 
     return tokenizer

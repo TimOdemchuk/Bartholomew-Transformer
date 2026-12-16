@@ -20,7 +20,7 @@ class transformerBlock(nn.Module):
         # nn.Sequential(), nn.Linear, nn.GELU, nn.Dropout
         # torch.nn documentation -> https://docs.pytorch.org/docs/2.15/nn.html
         # https://docs.pytorch.org/docs/2.15/generated/torch.nn.MultiheadAttention.html make dropout 0.1 and yes batch first lol
-        self.attention = nn.MultiheadAttention(embeddingSize, headCount, dropout=0.1, batch_first=True) # why is true and false first letter cap True False fuckass python
+        self.attention = nn.MultiheadAttention(embeddingSize, headCount, dropout=0.1, batch_first=True) 
         self.feed = nn.Sequential(
             nn.Linear(embeddingSize, embeddingSize * 4),
             nn.GELU(), # lets the model learn relations that arent just straight lines
@@ -45,7 +45,7 @@ class transformerBlock(nn.Module):
         # below normalizes the values again before passing them through a feedforward nn,
         # the feedforward network takes each tokens 128 values, expends them to 512, applies
         # GELU and brings them back down to 128
-        x = x + self.feed(self.norm2(x)) # i dont get it yes
+        x = x + self.feed(self.norm2(x)) 
         # so the forward function itself handles how the data passes through the transformer block
 
         return x 
@@ -64,7 +64,7 @@ class languageModel(nn.Module):
     and add it to the window until the model finishes its response or reaches its limit on tokens
     """
     def __init__(self, vocabSize, blocksSize):
-        super().__init__() # time for this harder lol
+        super().__init__()
         self.blocksSize = blocksSize
         embeddingSize = 512 # give each token 384 numbers the model can adjust instead of just its id
         headCount = 8 # look for 4 diff types of relationships between each token at the same time
