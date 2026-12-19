@@ -1,4 +1,6 @@
 # Bartholomew Transformer
+![Tests](https://github.com/TimOdemchuk/Bartholomew-Transformer/actions/workflows/tests.yml/badge.svg)
+
 My first AI chatbot built from scratch in Python and PyTorch. It trains on a custom BPE tokenizer and learns from conversational datasets on GPU (or CPU depending on your device) and lets you chat with it within a terminal.
 
 # What it has
