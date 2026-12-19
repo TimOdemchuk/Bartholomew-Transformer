@@ -2,4 +2,4 @@ torch # https://pypi.org/project/torch/
 numpy # Math | https://pypi.org/project/numpy/
 tokenizers # text tokenization # https://pypi.org/project/tokenizers/
 datasets # load & manage https://pypi.org/project/datasets/
-tdqm # Animated progress bars # https://pypi.org/project/tdqm/
+tqdm # Animated progress bars # https://pypi.org/project/tdqm/
